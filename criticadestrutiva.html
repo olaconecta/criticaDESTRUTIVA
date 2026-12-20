@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeFrita / CríticaDestrutiva</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        void: '#09090b',
+                        card: '#111114',
+                        fire: '#ff4500',
+                        ember: '#ff6b2b',
+                        acid: '#facc15',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ff4500; }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-fire selection:text-white">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden transition-all duration-300">
+        <div class="bg-zinc-900 border-2 border-fire text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-semibold">
+            <span id="toastIcon">🔥</span>
+            <span id="toastMsg">Ação realizada</span>
+        </div>
+    </div>
+
+    <!-- 1. MODAL OBRIGATÓRIO: Termos & Declaração +18 -->
+    <div id="termsModal" class="fixed inset-0 z-[90] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-card border-2 border-fire rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-fire/20 border border-fire flex items-center justify-center text-2xl">🔥</div>
+                <div>
+                    <h2 class="text-xl font-black tracking-tight uppercase">Termos de Uso &amp; +18</h2>
+                    <p class="text-xs text-zinc-400 font-mono">MeFrita / CríticaDestrutiva — Protótipo Local</p>
+                </div>
+            </div>
+
+            <div class="bg-void border border-zinc-800 rounded-xl p-4 text-sm text-zinc-300 space-y-2.5 max-h-56 overflow-y-auto">
+                <p><strong>1. Autozoeira consentida:</strong> Esta plataforma é um espaço de humor, sátira e provocação leve entre adultos que <strong>aceitam voluntariamente</strong> receber críticas e piadas sobre suas fotos.</p>
+                <p><strong>2. Proibido abuso real:</strong> Discurso de ódio, ameaças, exposição de menores de idade, assédio grave e perseguição resultam em remoção imediata via moderação.</p>
+                <p><strong>3. Privacidade &amp; LGPD (Demo):</strong> Este protótipo roda localmente no seu navegador via <code>localStorage</code>. As fotos enviadas são comprimidas no cliente e não saem do seu dispositivo até que um backend Supabase seja conectado.</p>
+                <p><strong>4. Segurança:</strong> Os perfis de demonstração não são contas reais. <strong>Não digite senhas verdadeiras</strong> nesta versão.</p>
+            </div>
+
+            <div class="space-y-2.5">
+                <label class="flex items-start gap-3 cursor-pointer text-sm text-zinc-200 select-none">
+                    <input id="chkAge18" type="checkbox" class="mt-1 w-4 h-4 accent-fire rounded">
+                    <span>Declaro que tenho <strong>18 anos ou mais</strong>.</span>
+                </label>
+                <label class="flex items-start gap-3 cursor-pointer text-sm text-zinc-200 select-none">
+                    <input id="chkConsent" type="checkbox" class="mt-1 w-4 h-4 accent-fire rounded">
+                    <span>Entendo que é um protótipo de humor consentido e aceito os termos e aviso de LGPD.</span>
+                </label>
+            </div>
+
+            <button id="acceptTermsBtn" class="w-full py-3 rounded-xl bg-fire hover:bg-ember disabled:opacity-40 disabled:cursor-not-allowed font-extrabold uppercase tracking-wide text-sm transition">
+                Entrar na Fritada 🔥
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. MODAL: Autenticação Demo (Login / Cadastro) -->
+    <div id="authModal" class="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-card border border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black uppercase">Conta de Demonstração</h3>
+                <button onclick="closeModal('authModal')" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200">
+                ⚠️ <strong>Aviso de segurança:</strong> Este protótipo ainda não possui autenticação real. <strong>Não use senhas verdadeiras.</strong> Tudo fica salvo apenas no seu navegador.
+            </div>
+
+            <!-- Tabs Login / Cadastro -->
+            <div class="grid grid-cols-2 bg-void p-1 rounded-xl border border-zinc-800">
+                <button id="authTabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-bold uppercase bg-fire text-white">Login</button>
+                <button id="authTabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-xs font-bold uppercase text-zinc-400 hover:text-white">Cadastro</button>
+            </div>
+
+            <!-- Form Login -->
+            <form id="loginForm" class="space-y-3" onsubmit="handleDemoLogin(event)">
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">Arroba (@usuario)</label>
+                    <input id="loginHandle" type="text" required placeholder="ex: @lucas_faria" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">Senha fictícia (demo)</label>
+                    <input id="loginPassword" type="password" required placeholder="qualquer coisa (não use real)" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-fire hover:bg-ember font-bold text-sm uppercase transition">Entrar</button>
+            </form>
+
+            <!-- Form Cadastro -->
+            <form id="registerForm" class="space-y-3 hidden" onsubmit="handleDemoRegister(event)">
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">Nome de exibição</label>
+                    <input id="regName" type="text" required placeholder="Seu apelido" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">Arroba (@usuario)</label>
+                    <input id="regHandle" type="text" required placeholder="@seu_arroba" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">Bio curta</label>
+                    <input id="regBio" type="text" placeholder="Pronto pra passar vergonha..." class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">URL do Avatar (opcional)</label>
+                    <input id="regAvatar" type="url" placeholder="https://..." class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-zinc-400 font-semibold">Senha fictícia (demo)</label>
+                    <input id="regPassword" type="password" required placeholder="não use senha real" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-void border border-zinc-800 focus:border-fire focus:outline-none text-sm">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-fire hover:bg-ember font-bold text-sm uppercase transition">Criar Perfil Demo</button>
+            </form>
+
+            <!-- Troca Rápida entre Perfis Demo -->
+            <div class="pt-3 border-t border-zinc-800 space-y-2">
+                <p class="text-[11px] font-mono text-zinc-400 uppercase">Troca rápida (3 perfis prontos):</p>
+                <div id="quickSwitchList" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MODAL: Denúncia (Report) -->
+    <div id="reportModal" class="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-card border border-red-500/60 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black uppercase text-red-400">🚩 Denunciar Publicação</h3>
+                <button onclick="closeModal('reportModal')" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <p class="text-xs text-zinc-400">Selecione o motivo da denúncia. Ela aparecerá na aba de Moderação para revisão.</p>
+            <input type="hidden" id="reportPostId">
+            <div class="space-y-2">
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-void border border-zinc-800 hover:border-red-500/60 cursor-pointer text-sm">
+                    <input type="radio" name="reportReason" value="Assédio grave" checked class="accent-red-500"> Assédio grave
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-void border border-zinc-800 hover:border-red-500/60 cursor-pointer text-sm">
+                    <input type="radio" name="reportReason" value="Menor de idade" class="accent-red-500"> Menor de idade
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-void border border-zinc-800 hover:border-red-500/60 cursor-pointer text-sm">
+                    <input type="radio" name="reportReason" value="Spam" class="accent-red-500"> Spam
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-void border border-zinc-800 hover:border-red-500/60 cursor-pointer text-sm">
+                    <input type="radio" name="reportReason" value="Discurso de ódio" class="accent-red-500"> Discurso de ódio
+                </label>
+            </div>
+            <button onclick="submitReport()" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 font-bold text-sm uppercase transition">Enviar Denúncia</button>
+        </div>
+    </div>
+
+    <!-- 4. MODAL/DRAWER: Integração Supabase & schema.sql -->
+    <div id="supabaseModal" class="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-card border border-emerald-500/50 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-zinc-800 flex items-center justify-between bg-void">
+                <div>
+                    <h3 class="text-lg font-black uppercase text-emerald-400">⚡ Preparação Backend Supabase</h3>
+                    <p class="text-xs text-zinc-400 font-mono">schema.sql + Credenciais públicas (sem backend ativo ainda)</p>
+                </div>
+                <button onclick="closeModal('supabaseModal')" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <div class="bg-red-500/10 border border-red-500/40 rounded-xl p-3 text-xs text-red-200">
+                    🔒 <strong>Regra de ouro:</strong> Nunca coloque a chave <code>service_role</code> no frontend ou no repositório do GitHub. Use apenas a <code>Project URL</code> e a chave pública <code>anon</code>.
+                </div>
+
+                <!-- Campos de Credenciais -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-400">Supabase Project URL</label>
+                        <input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" class="w-full mt-1 px-3 py-2 rounded-xl bg-void border border-zinc-800 focus:border-emerald-400 focus:outline-none text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-zinc-400">Anon / Public Key</label>
+                        <input id="sbAnon" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." class="w-full mt-1 px-3 py-2 rounded-xl bg-void border border-zinc-800 focus:border-emerald-400 focus:outline-none text-xs font-mono">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span id="sbStatus" class="text-xs font-mono text-zinc-400">Status: Modo demonstração local</span>
+                    <button onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold uppercase transition">Salvar Credenciais</button>
+                </div>
+
+                <!-- SQL Schema -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-zinc-300">supabase/schema.sql</span>
+                        <button onclick="copySchemaSql()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-mono font-bold">📋 Copiar SQL</button>
+                    </div>
+                    <pre id="schemaSqlCode" class="bg-void border border-zinc-800 rounded-xl p-4 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-72 leading-relaxed">-- MeFrita / CríticaDestrutiva — Schema inicial Supabase
+-- Execute no SQL Editor do seu projeto Supabase
+
+create extension if not exists "pgcrypto";
+
+-- 1. Perfis com aceite de termos e maioridade declarada
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null,
+  display_name text not null,
+  bio text default '',
+  avatar_url text default '',
+  terms_accepted_at timestamptz,
+  is_adult_declared boolean default false not null,
+  created_at timestamptz default now()
+);
+
+-- 2. Publicações (fritadas)
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  caption text not null,
+  image_url text not null,
+  created_at timestamptz default now()
+);
+
+-- 3. Comentários (cornetas)
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  content text not null,
+  created_at timestamptz default now()
+);
+
+-- 4. Seguidores / Anti-amigos
+create table if not exists public.follows (
+  follower_id uuid not null references public.profiles(id) on delete cascade,
+  following_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz default now(),
+  primary key (follower_id, following_id)
+);
+
+-- 5. Reações de fogo
+create table if not exists public.fire_reactions (
+  post_id uuid not null references public.posts(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz default now(),
+  primary key (post_id, user_id)
+);
+
+-- 6. Denúncias
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  reporter_id uuid not null references public.profiles(id) on delete cascade,
+  reason text not null,
+  status text default 'open' check (status in ('open', 'resolved', 'removed')),
+  created_at timestamptz default now()
+);
+
+-- Row Level Security (RLS)
+alter table public.profiles enable row level security;
+alter table public.posts enable row level security;
+alter table public.comments enable row level security;
+alter table public.follows enable row level security;
+alter table public.fire_reactions enable row level security;
+alter table public.reports enable row level security;
+
+create policy "Perfis visiveis para todos" on public.profiles for select using (true);
+create policy "Usuario edita proprio perfil" on public.profiles for update using (auth.uid() = id);
+create policy "Posts visiveis para todos" on public.posts for select using (true);
+create policy "Usuario autenticado cria post" on public.posts for insert with check (auth.uid() = author_id);
+create policy "Autor apaga proprio post" on public.posts for delete using (auth.uid() = author_id);
+create policy "Comentarios visiveis" on public.comments for select using (true);
+create policy "Usuario comenta autenticado" on public.comments for insert with check (auth.uid() = author_id);
+create policy "Follows visiveis" on public.follows for select using (true);
+create policy "Gerenciar proprios follows" on public.follows for all using (auth.uid() = follower_id);
+create policy "Reacoes visiveis" on public.fire_reactions for select using (true);
+create policy "Gerenciar proprias reacoes" on public.fire_reactions for all using (auth.uid() = user_id);
+create policy "Usuario cria denuncia" on public.reports for insert with check (auth.uid() = reporter_id);
+
+-- Storage Bucket para fotos (pasta restrita ao usuario autenticado)
+insert into storage.buckets (id, name, public) values ('fritadas', 'fritadas', true) on conflict do nothing;
+create policy "Fotos publicas" on storage.objects for select using (bucket_id = 'fritadas');
+create policy "Upload na propria pasta" on storage.objects for insert
+  with check (bucket_id = 'fritadas' and auth.uid()::text = (storage.foldername(name))[1]);</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Principal (Estilo X/Twitter Dark Brutalista) -->
+    <div class="max-w-6xl mx-auto min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Sidebar Esquerda (Desktop) -->
+        <aside class="lg:w-64 lg:sticky lg:top-0 lg:h-screen border-b lg:border-b-0 lg:border-r border-zinc-800 bg-void/95 backdrop-blur px-4 py-4 flex flex-row lg:flex-col justify-between items-center lg:items-stretch z-40">
+            <div class="flex lg:flex-col items-center lg:items-stretch gap-3 lg:gap-6 w-full">
+                <!-- Logo -->
+                <button onclick="navigate('general')" class="flex items-center gap-2.5 text-left group">
+                    <div class="w-10 h-10 rounded-xl bg-fire flex items-center justify-center text-xl shadow-lg shadow-fire/30 group-hover:scale-105 transition">🔥</div>
+                    <div class="hidden sm:block">
+                        <div class="font-black text-lg tracking-tight leading-none">Me<span class="text-fire">Frita</span></div>
+                        <div class="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">CríticaDestrutiva</div>
+                    </div>
+                </button>
+
+                <!-- Navegação -->
+                <nav class="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible flex-1 lg:flex-none">
+                    <button data-nav="general" onclick="navigate('general')" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <span class="text-lg">🔥</span> <span class="hidden md:inline">Timeline Geral</span>
+                    </button>
+                    <button data-nav="following" onclick="navigate('following')" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <span class="text-lg">👥</span> <span class="hidden md:inline">Anti-Amigos</span>
+                    </button>
+                    <button data-nav="profile" onclick="navigate('profile')" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <span class="text-lg">👤</span> <span class="hidden md:inline">Perfil</span>
+                    </button>
+                    <button data-nav="moderation" onclick="navigate('moderation')" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <span class="text-lg">🛡️</span> <span class="hidden md:inline">Moderação</span>
+                        <span id="modBadge" class="hidden ml-auto bg-red-600 text-white text-[10px] font-mono px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="openModal('supabaseModal')" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-emerald-400 hover:bg-emerald-500/10 transition whitespace-nowrap">
+                        <span class="text-lg">⚡</span> <span class="hidden md:inline">Supabase SQL</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Usuário Atual -->
+            <button onclick="openModal('authModal')" class="hidden lg:flex items-center gap-3 p-2.5 rounded-xl bg-card border border-zinc-800 hover:border-fire transition text-left w-full">
+                <img id="sidebarAvatar" src="" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-zinc-700">
+                <div class="min-w-0 flex-1">
+                    <div id="sidebarName" class="text-sm font-bold truncate">Carregando...</div>
+                    <div id="sidebarHandle" class="text-xs text-zinc-500 font-mono truncate">@demo</div>
+                </div>
+                <span class="text-zinc-500 text-xs">⇄</span>
+            </button>
+        </aside>
+
+        <!-- Coluna Central (Feed / Perfil / Moderação) -->
+        <main class="flex-1 min-w-0 border-r border-zinc-800">
+            <!-- Header da Página -->
+            <header class="sticky top-0 z-30 bg-void/90 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+                <div>
+                    <h1 id="pageTitle" class="text-lg font-black uppercase tracking-tight">Timeline Geral</h1>
+                    <p id="pageSubtitle" class="text-xs text-zinc-500 font-mono">Autozoeira consentida — Protótipo local</p>
+                </div>
+                <button onclick="openModal('authModal')" class="lg:hidden flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-zinc-800 text-xs font-bold">
+                    <img id="mobileAvatar" src="" class="w-5 h-5 rounded-full object-cover">
+                    Trocar
+                </button>
+            </header>
+
+            <!-- VIEW: Timelines (Geral & Anti-Amigos) -->
+            <div id="viewFeed" class="divide-y divide-zinc-800">
+                <!-- Composer (Nova Fritada) -->
+                <div class="p-4 bg-card/50">
+                    <div class="flex gap-3">
+                        <img id="composerAvatar" src="" alt="Seu avatar" class="w-11 h-11 rounded-full object-cover border border-zinc-700 shrink-0">
+                        <div class="flex-1 space-y-3">
+                            <textarea id="postCaption" rows="2" placeholder="Peça sua fritada... (ex: Me julgue antes que eu corte a franja em casa)" class="w-full bg-void border border-zinc-800 focus:border-fire focus:outline-none rounded-xl p-3 text-sm resize-none"></textarea>
+
+                            <!-- Preview da Imagem -->
+                            <div id="composerImgPreviewWrap" class="hidden relative rounded-xl overflow-hidden border border-zinc-800 bg-black">
+                                <img id="composerImgPreview" src="" alt="Preview" class="w-full max-h-64 object-cover">
+                                <button onclick="clearComposerImage()" class="absolute top-2 right-2 bg-black/80 hover:bg-red-600 text-white w-7 h-7 rounded-full text-sm font-bold">×</button>
+                                <span id="composerCompressInfo" class="absolute bottom-2 left-2 bg-black/80 text-acid font-mono text-[10px] px-2 py-0.5 rounded"></span>
+                            </div>
+
+                            <!-- Opção de URL -->
+                            <div id="composerUrlWrap" class="hidden">
+                                <input id="postImageUrl" type="url" placeholder="Cole a URL da imagem (ex: https://images.unsplash.com/...)" oninput="previewUrlImage(this.value)" class="w-full bg-void border border-zinc-800 focus:border-fire focus:outline-none rounded-xl px-3 py-2 text-xs font-mono">
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                                        <span>📷</span> Enviar Foto
+                                        <input id="postImageFile" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                                    </label>
+                                    <button type="button" onclick="toggleUrlInput()" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold transition">
+                                        🔗 URL
+                                    </button>
+                                </div>
+                                <button onclick="createPost()" class="px-5 py-2 rounded-full bg-fire hover:bg-ember text-white text-xs font-extrabold uppercase tracking-wide shadow-lg shadow-fire/20 transition">
+                                    Pedir Fritada 🔥
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sort Tabs (somente Timeline Geral) -->
+                <div id="sortTabsBar" class="grid grid-cols-3 bg-void border-b border-zinc-800">
+                    <button data-sort="fire" onclick="setSort('fire')" class="sort-tab py-3 text-xs font-extrabold uppercase border-b-2 border-fire text-fire transition">🔥 Pegando Fogo</button>
+                    <button data-sort="comments" onclick="setSort('comments')" class="sort-tab py-3 text-xs font-extrabold uppercase border-b-2 border-transparent text-zinc-400 hover:text-white transition">📣 Mais Cornetados</button>
+                    <button data-sort="recent" onclick="setSort('recent')" class="sort-tab py-3 text-xs font-extrabold uppercase border-b-2 border-transparent text-zinc-400 hover:text-white transition">🕒 Recentes</button>
+                </div>
+
+                <!-- Lista de Posts -->
+                <div id="feedList" class="divide-y divide-zinc-800"></div>
+            </div>
+
+            <!-- VIEW: Perfil -->
+            <div id="viewProfile" class="hidden">
+                <div class="h-32 bg-gradient-to-r from-fire/40 via-zinc-900 to-red-900/40 border-b border-zinc-800"></div>
+                <div class="px-5 pb-6">
+                    <div class="flex items-end justify-between -mt-12 mb-4">
+                        <img id="profAvatar" src="" class="w-24 h-24 rounded-full object-cover border-4 border-void bg-zinc-900">
+                        <button id="profActionBtn" onclick="toggleEditBio()" class="px-4 py-2 rounded-full border border-zinc-600 hover:border-fire text-xs font-bold uppercase transition">
+                            Editar Bio
+                        </button>
+                    </div>
+                    <h2 id="profName" class="text-2xl font-black tracking-tight"></h2>
+                    <p id="profHandle" class="text-sm font-mono text-zinc-400 mb-3"></p>
+                    <p id="profBio" class="text-sm text-zinc-200 mb-4"></p>
+
+                    <!-- Edição de Bio -->
+                    <div id="bioEditorWrap" class="hidden mb-4 space-y-2">
+                        <textarea id="bioEditorInput" rows="2" class="w-full bg-void border border-fire rounded-xl p-2.5 text-sm focus:outline-none"></textarea>
+                        <div class="flex gap-2">
+                            <button onclick="saveBio()" class="px-4 py-1.5 rounded-lg bg-fire text-xs font-bold uppercase">Salvar</button>
+                            <button onclick="toggleEditBio()" class="px-4 py-1.5 rounded-lg bg-zinc-800 text-xs font-bold uppercase">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="flex flex-wrap gap-5 text-sm border-y border-zinc-800 py-3 mb-5">
+                        <div><strong id="statPosts" class="text-white">0</strong> <span class="text-zinc-500">Fritadas</span></div>
+                        <div><strong id="statFires" class="text-fire">0</strong> <span class="text-zinc-500">Fogo recebido</span></div>
+                        <div><strong id="statFollowing" class="text-white">0</strong> <span class="text-zinc-500">Anti-amigos (seguindo)</span></div>
+                    </div>
+
+                    <h3 class="text-xs font-mono font-bold uppercase text-zinc-400 mb-3">Galeria de Fotos</h3>
+                    <div id="profGallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- VIEW: Moderação / Denúncias -->
+            <div id="viewModeration" class="hidden p-4 space-y-4">
+                <div class="bg-card border border-zinc-800 rounded-xl p-4 text-xs text-zinc-400">
+                    Painel leve de moderação local. Revise as denúncias enviadas pelos usuários e escolha <strong>Resolver</strong> ou <strong>Remover Post</strong>.
+                </div>
+                <div id="moderationList" class="space-y-3"></div>
+            </div>
+        </main>
+
+        <!-- Sidebar Direita (Desktop) -->
+        <aside class="hidden xl:block w-80 p-4 space-y-5">
+            <div class="bg-card border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <h3 class="text-sm font-black uppercase">Anti-amigos em destaque</h3>
+                <div id="whoToFollowList" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-card border border-zinc-800 rounded-2xl p-4 space-y-2 text-xs text-zinc-400">
+                <div class="font-bold text-zinc-200">Status do Protótipo</div>
+                <p>✅ Timeline geral com ranking</p>
+                <p>✅ Compressão de foto via Canvas</p>
+                <p>✅ Termos +18 &amp; Moderação</p>
+                <p>🟡 Backend Supabase pronto em SQL</p>
+                <button onclick="openModal('supabaseModal')" class="w-full mt-2 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-400 font-bold hover:bg-emerald-500/20 transition">
+                    Ver supabase/schema.sql
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. DADOS INICIAIS (3 PERFIS DEMO + POSTS DO UNSPLASH)
+        ========================================================= */
+        const STORAGE_KEY = 'mefrita_criticadestrutiva_v2';
+
+        const DEFAULT_STATE = {
+            termsAccepted: false,
+            currentUserId: 'u1',
+            supabase: { url: '', anonKey: '' },
+            users: [
+                {
+                    id: 'u1',
+                    name: 'Lucas Faria',
+                    handle: '@lucas_faria',
+                    password: 'demo',
+                    bio: 'Tomei café especial de R$ 28 e ainda acho que o problema é o mindset. Me fritem.',
+                    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+                    following: ['u2', 'u3']
+                },
+                {
+                    id: 'u2',
+                    name: 'Camila Rocha',
+                    handle: '@camila_rocha',
+                    password: 'demo',
+                    bio: 'Especialista em arrependimento pós-corte de franja e fotos de espelho tremidas.',
+                    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+                    following: ['u1']
+                },
+                {
+                    id: 'u3',
+                    name: 'Rafael Mendes',
+                    handle: '@rafa_mendes',
+                    password: 'demo',
+                    bio: 'Tenho óculos escuro pra dentro de shopping. Podem começar a cornetada.',
+                    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+                    following: ['u2']
+                }
+            ],
+            posts: [
+                {
+                    id: 'p1',
+                    authorId: 'u2',
+                    caption: 'A iluminação do elevador me humilhou ou ainda dá pra salvar? Sejam criativos nas cornetadas 🔥',
+                    image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80',
+                    createdAt: Date.now() - 1000 * 60 * 45,
+                    likes: ['u1', 'u3'],
+                    comments: [
+                        { id: 'c1', authorId: 'u1', text: 'Essa foto tem a mesma energia de quem diz "eu não tenho drama" no Tinder.', createdAt: Date.now() - 1000 * 60 * 30 },
+                        { id: 'c2', authorId: 'u3', text: 'O elevador fez o possível, mas o corte pediu férias.', createdAt: Date.now() - 1000 * 60 * 15 }
+                    ]
+                },
+                {
+                    id: 'p2',
+                    authorId: 'u3',
+                    caption: 'Look de sexta-feira: tentando parecer milionário de cripto com o limite do cartão estourado.',
+                    image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=900&q=80',
+                    createdAt: Date.now() - 1000 * 60 * 120,
+                    likes: ['u1', 'u2', 'u3'],
+                    comments: [
+                        { id: 'c3', authorId: 'u2', text: 'Terno de quem vende curso de "como acordar às 4h30 pra chorar no banho gelado".', createdAt: Date.now() - 1000 * 60 * 80 }
+                    ]
+                },
+                {
+                    id: 'p3',
+                    authorId: 'u1',
+                    caption: 'Primeira selfie séria do ano. Mandei pro grupo da família e ninguém respondeu.',
+                    image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=900&q=80',
+                    createdAt: Date.now() - 1000 * 60 * 240,
+                    likes: ['u2'],
+                    comments: [
+                        { id: 'c4', authorId: 'u2', text: 'Se até o grupo da família deu vácuo, a situação é gravíssima.', createdAt: Date.now() - 1000 * 60 * 200 }
+                    ]
+                }
+            ],
+            reports: []
+        };
+
+        let state = loadState();
+        let currentView = 'general';
+        let currentSort = 'fire';
+        let viewingProfileId = null;
+        let composerImageData = '';
+        let openCommentsPostId = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_STATE);
+                const parsed = JSON.parse(raw);
+                return { ...structuredClone(DEFAULT_STATE), ...parsed };
+            } catch {
+                return structuredClone(DEFAULT_STATE);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                showToast('Armazenamento local cheio. Use fotos menores.', '⚠️');
+            }
+        }
+
+        function getCurrentUser() {
+            return state.users.find(u => u.id === state.currentUserId) || state.users[0];
+        }
+
+        function getUserById(id) {
+            return state.users.find(u => u.id === id) || state.users[0];
+        }
+
+        /* =========================================================
+           2. UTILITÁRIOS DE UI & TOAST
+        ========================================================= */
+        function showToast(msg, icon = '🔥') {
+            const el = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if (id === 'authModal') renderQuickSwitch();
+            if (id === 'supabaseModal') loadSupabaseModal();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function timeAgo(ts) {
+            const diff = Math.floor((Date.now() - ts) / 60000);
+            if (diff < 1) return 'agora';
+            if (diff < 60) return `${diff}min`;
+            const h = Math.floor(diff / 60);
+            if (h < 24) return `${h}h`;
+            return `${Math.floor(h / 24)}d`;
+        }
+
+        /* =========================================================
+           3. TERMOS +18
+        ========================================================= */
+        function checkTerms() {
+            if (!state.termsAccepted) {
+                document.getElementById('termsModal').classList.remove('hidden');
+            }
+        }
+        const chkAge = document.getElementById('chkAge18');
+        const chkConsent = document.getElementById('chkConsent');
+        const acceptBtn = document.getElementById('acceptTermsBtn');
+        function updateAcceptBtn() {
+            acceptBtn.disabled = !(chkAge.checked && chkConsent.checked);
+        }
+        chkAge.addEventListener('change', updateAcceptBtn);
+        chkConsent.addEventListener('change', updateAcceptBtn);
+        updateAcceptBtn();
+        acceptBtn.addEventListener('click', () => {
+            state.termsAccepted = true;
+            saveState();
+            closeModal('termsModal');
+            showToast('Termos aceitos! Pode começar a fritada.');
+        });
+
+        /* =========================================================
+           4. AUTENTICAÇÃO DEMO & TROCA RÁPIDA
+        ========================================================= */
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+            document.getElementById('authTabLogin').className = isLogin
+                ? 'py-2 rounded-lg text-xs font-bold uppercase bg-fire text-white'
+                : 'py-2 rounded-lg text-xs font-bold uppercase text-zinc-400 hover:text-white';
+            document.getElementById('authTabRegister').className = !isLogin
+                ? 'py-2 rounded-lg text-xs font-bold uppercase bg-fire text-white'
+                : 'py-2 rounded-lg text-xs font-bold uppercase text-zinc-400 hover:text-white';
+        }
+
+        function handleDemoLogin(e) {
+            e.preventDefault();
+            let handle = document.getElementById('loginHandle').value.trim().toLowerCase();
+            if (!handle.startsWith('@')) handle = '@' + handle;
+            const found = state.users.find(u => u.handle.toLowerCase() === handle);
+            if (!found) {
+                showToast('Perfil não encontrado. Crie um cadastro demo!', '⚠️');
+                return;
+            }
+            state.currentUserId = found.id;
+            saveState();
+            closeModal('authModal');
+            renderAll();
+            showToast(`Logado como ${found.name}`);
+        }
+
+        function handleDemoRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            let handle = document.getElementById('regHandle').value.trim().toLowerCase().replace(/\s+/g, '_');
+            if (!handle.startsWith('@')) handle = '@' + handle;
+            if (state.users.some(u => u.handle.toLowerCase() === handle)) {
+                showToast('Esse @arroba já existe!', '⚠️');
+                return;
+            }
+            const newUser = {
+                id: 'u_' + Date.now(),
+                name,
+                handle,
+                password: 'demo',
+                bio: document.getElementById('regBio').value.trim() || 'Pronto para ser fritado.',
+                avatar: document.getElementById('regAvatar').value.trim() || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+                following: ['u1', 'u2']
+            };
+            state.users.push(newUser);
+            state.currentUserId = newUser.id;
+            saveState();
+            closeModal('authModal');
+            renderAll();
+            showToast(`Bem-vindo(a), ${newUser.name}!`);
+        }
+
+        function renderQuickSwitch() {
+            const list = document.getElementById('quickSwitchList');
+            list.innerHTML = state.users.map(u => `
+                <button onclick="switchUser('${u.id}')" class="w-full flex items-center gap-3 p-2 rounded-xl border ${u.id === state.currentUserId ? 'border-fire bg-fire/10' : 'border-zinc-800 bg-void hover:border-zinc-600'} transition text-left">
+                    <img src="${u.avatar}" class="w-8 h-8 rounded-full object-cover">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold truncate">${u.name}</div>
+                        <div class="text-[10px] font-mono text-zinc-500 truncate">${u.handle}</div>
+                    </div>
+                    ${u.id === state.currentUserId ? '<span class="text-[10px] font-mono text-fire font-bold">ATIVO</span>' : ''}
+                </button>
+            `).join('');
+        }
+
+        function switchUser(id) {
+            state.currentUserId = id;
+            saveState();
+            closeModal('authModal');
+            renderAll();
+            showToast(`Trocou para ${getCurrentUser().name}`);
+        }
+
+        /* =========================================================
+           5. COMPRESSÃO DE IMAGEM (HTML5 CANVAS)
+        ========================================================= */
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 900;
+                    let { width, height } = img;
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                    composerImageData = compressed;
+                    document.getElementById('composerImgPreview').src = compressed;
+                    document.getElementById('composerImgPreviewWrap').classList.remove('hidden');
+                    const kb = Math.round((compressed.length * 3) / 4 / 1024);
+                    document.getElementById('composerCompressInfo').textContent = `Comprimida: ${width}×${height} • ~${kb} KB (JPEG)`;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function toggleUrlInput() {
+            document.getElementById('composerUrlWrap').classList.toggle('hidden');
+        }
+
+        function previewUrlImage(url) {
+            if (!url.trim()) {
+                clearComposerImage();
+                return;
+            }
+            composerImageData = url.trim();
+            document.getElementById('composerImgPreview').src = composerImageData;
+            document.getElementById('composerImgPreviewWrap').classList.remove('hidden');
+            document.getElementById('composerCompressInfo').textContent = 'Imagem externa (URL)';
+        }
+
+        function clearComposerImage() {
+            composerImageData = '';
+            document.getElementById('composerImgPreviewWrap').classList.add('hidden');
+            document.getElementById('postImageFile').value = '';
+            document.getElementById('postImageUrl').value = '';
+        }
+
+        function createPost() {
+            const caption = document.getElementById('postCaption').value.trim();
+            if (!caption && !composerImageData) {
+                showToast('Escreva uma legenda ou envie uma foto!', '⚠️');
+                return;
+            }
+            const newPost = {
+                id: 'p_' + Date.now(),
+                authorId: state.currentUserId,
+                caption: caption || 'Me fritem sem piedade 🔥',
+                image: composerImageData || 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?auto=format&fit=crop&w=900&q=80',
+                createdAt: Date.now(),
+                likes: [],
+                comments: []
+            };
+            state.posts.unshift(newPost);
+            saveState();
+            document.getElementById('postCaption').value = '';
+            clearComposerImage();
+            currentSort = 'recent';
+            renderAll();
+            showToast('Fritada publicada na timeline!');
+        }
+
+        /* =========================================================
+           6. INTERAÇÕES: FOGO, CORNETA, FOLLOW, DENÚNCIA
+        ========================================================= */
+        function toggleFire(postId) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+            const uid = state.currentUserId;
+            if (post.likes.includes(uid)) {
+                post.likes = post.likes.filter(id => id !== uid);
+            } else {
+                post.likes.push(uid);
+            }
+            saveState();
+            renderFeed();
+            if (currentView === 'profile') renderProfile();
+        }
+
+        function toggleComments(postId) {
+            openCommentsPostId = openCommentsPostId === postId ? null : postId;
+            renderFeed();
+        }
+
+        function addComment(postId, e) {
+            e.preventDefault();
+            const input = document.getElementById(`commentInput_${postId}`);
+            const text = input.value.trim();
+            if (!text) return;
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+            post.comments.push({
+                id: 'c_' + Date.now(),
+                authorId: state.currentUserId,
+                text,
+                createdAt: Date.now()
+            });
+            saveState();
+            input.value = '';
+            renderFeed();
+            showToast('Cornetada enviada!', '📣');
+        }
+
+        function toggleFollow(targetId) {
+            const me = getCurrentUser();
+            if (targetId === me.id) return;
+            if (me.following.includes(targetId)) {
+                me.following = me.following.filter(id => id !== targetId);
+                showToast('Deixou de seguir.', '👋');
+            } else {
+                me.following.push(targetId);
+                showToast('Agora é seu anti-amigo!', '👥');
+            }
+            saveState();
+            renderAll();
+        }
+
+        function openReportModal(postId) {
+            document.getElementById('reportPostId').value = postId;
+            openModal('reportModal');
+        }
+
+        function submitReport() {
+            const postId = document.getElementById('reportPostId').value;
+            const reason = document.querySelector('input[name="reportReason"]:checked').value;
+            state.reports.unshift({
+                id: 'r_' + Date.now(),
+                postId,
+                reporterId: state.currentUserId,
+                reason,
+                status: 'open',
+                createdAt: Date.now()
+            });
+            saveState();
+            closeModal('reportModal');
+            updateModBadge();
+            showToast('Denúncia enviada para moderação.', '🚩');
+        }
+
+        function resolveReport(reportId, removePost = false) {
+            const rep = state.reports.find(r => r.id === reportId);
+            if (!rep) return;
+            if (removePost) {
+                state.posts = state.posts.filter(p => p.id !== rep.postId);
+                rep.status = 'removed';
+                showToast('Post removido e denúncia encerrada.', '🗑️');
+            } else {
+                rep.status = 'resolved';
+                showToast('Denúncia marcada como resolvida.', '✅');
+            }
+            saveState();
+            renderAll();
+        }
+
+        /* =========================================================
+           7. NAVEGAÇÃO & RENDERIZAÇÃO
+        ========================================================= */
+        function navigate(view, profileId = null) {
+            currentView = view;
+            if (view === 'profile') {
+                viewingProfileId = profileId || state.currentUserId;
+            }
+            renderAll();
+        }
+
+        function setSort(sort) {
+            currentSort = sort;
+            renderFeed();
+        }
+
+        function updateModBadge() {
+            const openCount = state.reports.filter(r => r.status === 'open').length;
+            const badge = document.getElementById('modBadge');
+            badge.textContent = openCount;
+            badge.classList.toggle('hidden', openCount === 0);
+        }
+
+        function renderAll() {
+            const me = getCurrentUser();
+            document.getElementById('sidebarAvatar').src = me.avatar;
+            document.getElementById('sidebarName').textContent = me.name;
+            document.getElementById('sidebarHandle').textContent = me.handle;
+            document.getElementById('mobileAvatar').src = me.avatar;
+            document.getElementById('composerAvatar').src = me.avatar;
+
+            // Nav active state
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.nav === currentView;
+                btn.classList.toggle('bg-fire/15', active);
+                btn.classList.toggle('text-fire', active);
+                btn.classList.toggle('text-zinc-300', !active);
+            });
+
+            // Toggle views
+            document.getElementById('viewFeed').classList.toggle('hidden', !(currentView === 'general' || currentView === 'following'));
+            document.getElementById('viewProfile').classList.toggle('hidden', currentView !== 'profile');
+            document.getElementById('viewModeration').classList.toggle('hidden', currentView !== 'moderation');
+            document.getElementById('sortTabsBar').classList.toggle('hidden', currentView !== 'general');
+
+            const titles = {
+                general: ['Timeline Geral', 'Ranking por fogo, cornetas e recentes'],
+                following: ['Anti-Amigos', 'Apenas fritadas de quem você segue'],
+                profile: ['Perfil', 'Bio, estatísticas e galeria de fotos'],
+                moderation: ['Moderação', 'Revisão de denúncias (protótipo local)']
+            };
+            document.getElementById('pageTitle').textContent = titles[currentView][0];
+            document.getElementById('pageSubtitle').textContent = titles[currentView][1];
+
+            updateModBadge();
+            renderWhoToFollow();
+            if (currentView === 'general' || currentView === 'following') renderFeed();
+            if (currentView === 'profile') renderProfile();
+            if (currentView === 'moderation') renderModeration();
+        }
+
+        function renderFeed() {
+            // Update sort tabs styling
+            document.querySelectorAll('.sort-tab').forEach(tab => {
+                const active = tab.dataset.sort === currentSort;
+                tab.classList.toggle('border-fire', active);
+                tab.classList.toggle('text-fire', active);
+                tab.classList.toggle('border-transparent', !active);
+                tab.classList.toggle('text-zinc-400', !active);
+            });
+
+            const me = getCurrentUser();
+            let list = [...state.posts];
+            if (currentView === 'following') {
+                list = list.filter(p => me.following.includes(p.authorId) || p.authorId === me.id);
+            } else {
+                if (currentSort === 'fire') list.sort((a, b) => b.likes.length - a.likes.length || b.createdAt - a.createdAt);
+                if (currentSort === 'comments') list.sort((a, b) => b.comments.length - a.comments.length || b.createdAt - a.createdAt);
+                if (currentSort === 'recent') list.sort((a, b) => b.createdAt - a.createdAt);
+            }
+
+            const container = document.getElementById('feedList');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="p-10 text-center text-sm text-zinc-500">Nenhuma fritada por aqui ainda. Siga mais anti-amigos ou publique algo!</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(post => {
+                const author = getUserById(post.authorId);
+                const liked = post.likes.includes(me.id);
+                const isFollowing = me.following.includes(author.id);
+                const isCommentsOpen = openCommentsPostId === post.id;
+
+                return `
+                <article class="p-4 hover:bg-card/40 transition">
+                    <div class="flex gap-3">
+                        <img onclick="navigate('profile','${author.id}')" src="${author.avatar}" class="w-11 h-11 rounded-full object-cover border border-zinc-700 cursor-pointer shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <button onclick="navigate('profile','${author.id}')" class="font-bold text-sm hover:underline truncate">${author.name}</button>
+                                    <span class="text-xs font-mono text-zinc-500 truncate">${author.handle}</span>
+                                    <span class="text-xs text-zinc-600">• ${timeAgo(post.createdAt)}</span>
+                                </div>
+                                ${author.id !== me.id ? `
+                                    <button onclick="toggleFollow('${author.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${isFollowing ? 'border-zinc-700 text-zinc-400 hover:border-red-500 hover:text-red-400' : 'border-fire text-fire hover:bg-fire hover:text-white'} transition">
+                                        ${isFollowing ? 'Anti-amigo ✓' : '+ Seguir'}
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            <p class="text-sm text-zinc-200 mt-1.5 mb-3 whitespace-pre-line">${post.caption}</p>
+
+                            <div class="rounded-2xl overflow-hidden border border-zinc-800 bg-black mb-3">
+                                <img src="${post.image}" alt="Foto da fritada" class="w-full max-h-[460px] object-cover">
+                            </div>
+
+                            <!-- Ações -->
+                            <div class="flex items-center gap-6 text-xs font-bold">
+                                <button onclick="toggleFire('${post.id}')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${liked ? 'bg-fire/20 text-fire' : 'text-zinc-400 hover:bg-fire/10 hover:text-fire'} transition">
+                                    <span class="text-base">🔥</span> <span>${post.likes.length}</span>
+                                </button>
+                                <button onclick="toggleComments('${post.id}')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${isCommentsOpen ? 'bg-acid/15 text-acid' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'} transition">
+                                    <span class="text-base">📣</span> <span>${post.comments.length}</span>
+                                </button>
+                                <button onclick="openReportModal('${post.id}')" class="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-lg text-zinc-500 hover:bg-red-500/10 hover:text-red-400 transition" title="Denunciar">
+                                    <span>🚩</span> <span class="hidden sm:inline">Denunciar</span>
+                                </button>
+                            </div>
+
+                            <!-- Drawer de Comentários (Cornetas) -->
+                            ${isCommentsOpen ? `
+                                <div class="mt-3 pt-3 border-t border-zinc-800 space-y-3">
+                                    <div class="space-y-2">
+                                        ${post.comments.length === 0 ? `<p class="text-xs text-zinc-500">Nenhuma cornetada ainda. Seja o primeiro!</p>` : post.comments.map(c => {
+                                            const cu = getUserById(c.authorId);
+                                            return `
+                                                <div class="flex gap-2 bg-void border border-zinc-800/80 rounded-xl p-2.5">
+                                                    <img src="${cu.avatar}" class="w-6 h-6 rounded-full object-cover shrink-0">
+                                                    <div class="text-xs">
+                                                        <span class="font-bold text-zinc-200">${cu.name}</span>
+                                                        <span class="text-zinc-500 font-mono ml-1">${cu.handle}</span>
+                                                        <p class="text-zinc-300 mt-0.5">${c.text}</p>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                    <form onsubmit="addComment('${post.id}', event)" class="flex gap-2">
+                                        <input id="commentInput_${post.id}" type="text" required placeholder="Mande sua cornetada..." class="flex-1 bg-void border border-zinc-700 focus:border-acid focus:outline-none rounded-xl px-3 py-2 text-xs">
+                                        <button type="submit" class="px-4 py-2 rounded-xl bg-acid text-void text-xs font-extrabold uppercase hover:bg-yellow-300 transition">Cornetar</button>
+                                    </form>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function renderProfile() {
+            const me = getCurrentUser();
+            const user = getUserById(viewingProfileId || me.id);
+            const userPosts = state.posts.filter(p => p.authorId === user.id);
+            const totalFires = userPosts.reduce((sum, p) => sum + p.likes.length, 0);
+
+            document.getElementById('profAvatar').src = user.avatar;
+            document.getElementById('profName').textContent = user.name;
+            document.getElementById('profHandle').textContent = user.handle;
+            document.getElementById('profBio').textContent = user.bio;
+            document.getElementById('statPosts').textContent = userPosts.length;
+            document.getElementById('statFires').textContent = totalFires;
+            document.getElementById('statFollowing').textContent = user.following.length;
+
+            const btn = document.getElementById('profActionBtn');
+            if (user.id === me.id) {
+                btn.textContent = 'Editar Bio';
+                btn.onclick = toggleEditBio;
+            } else {
+                const isFol = me.following.includes(user.id);
+                btn.textContent = isFol ? 'Anti-amigo ✓' : '+ Seguir';
+                btn.onclick = () => toggleFollow(user.id);
+            }
+
+            const gallery = document.getElementById('profGallery');
+            gallery.innerHTML = userPosts.length === 0
+                ? `<p class="col-span-full text-xs text-zinc-500">Nenhuma foto publicada ainda.</p>`
+                : userPosts.map(p => `
+                    <div class="relative aspect-square rounded-xl overflow-hidden border border-zinc-800 bg-black group">
+                        <img src="${p.image}" class="w-full h-full object-cover group-hover:scale-105 transition">
+                        <div class="absolute bottom-1.5 right-1.5 bg-black/80 px-2 py-0.5 rounded text-[11px] font-bold">🔥 ${p.likes.length}</div>
+                    </div>
+                `).join('');
+        }
+
+        function toggleEditBio() {
+            const wrap = document.getElementById('bioEditorWrap');
+            const isHidden = wrap.classList.contains('hidden');
+            wrap.classList.toggle('hidden');
+            if (isHidden) {
+                document.getElementById('bioEditorInput').value = getCurrentUser().bio;
+            }
+        }
+
+        function saveBio() {
+            getCurrentUser().bio = document.getElementById('bioEditorInput').value.trim();
+            saveState();
+            toggleEditBio();
+            renderProfile();
+            showToast('Bio atualizada!');
+        }
+
+        function renderModeration() {
+            const container = document.getElementById('moderationList');
+            if (state.reports.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-sm text-zinc-500 border border-dashed border-zinc-800 rounded-xl">Nenhuma denúncia registrada.</div>`;
+                return;
+            }
+            container.innerHTML = state.reports.map(r => {
+                const post = state.posts.find(p => p.id === r.postId);
+                const reporter = getUserById(r.reporterId);
+                return `
+                <div class="bg-card border ${r.status === 'open' ? 'border-red-500/60' : 'border-zinc-800 opacity-70'} rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-red-400">🚩 ${r.reason}</span>
+                        <span class="font-mono uppercase px-2 py-0.5 rounded bg-void border border-zinc-700">${r.status}</span>
+                    </div>
+                    <p class="text-xs text-zinc-400">Reportado por <strong>${reporter.name}</strong> (${reporter.handle}) • ${timeAgo(r.createdAt)}</p>
+                    ${post ? `<div class="text-xs bg-void p-2.5 rounded-lg border border-zinc-800 text-zinc-300">"${post.caption}"</div>` : `<div class="text-xs text-zinc-500 italic">Post já removido.</div>`}
+                    ${r.status === 'open' ? `
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="resolveReport('${r.id}', false)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">Marcar Resolvida</button>
+                            <button onclick="resolveReport('${r.id}', true)" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-bold">Remover Post</button>
+                        </div>
+                    ` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function renderWhoToFollow() {
+            const me = getCurrentUser();
+            const list = document.getElementById('whoToFollowList');
+            list.innerHTML = state.users.filter(u => u.id !== me.id).map(u => {
+                const isFol = me.following.includes(u.id);
+                return `
+                <div class="flex items-center gap-2.5">
+                    <img onclick="navigate('profile','${u.id}')" src="${u.avatar}" class="w-9 h-9 rounded-full object-cover cursor-pointer">
+                    <div class="min-w-0 flex-1">
+                        <button onclick="navigate('profile','${u.id}')" class="text-xs font-bold hover:underline truncate block">${u.name}</button>
+                        <div class="text-[10px] font-mono text-zinc-500 truncate">${u.handle}</div>
+                    </div>
+                    <button onclick="toggleFollow('${u.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${isFol ? 'border-zinc-700 text-zinc-400' : 'border-fire text-fire hover:bg-fire hover:text-white'} transition">
+                        ${isFol ? 'Seguindo' : 'Seguir'}
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        /* =========================================================
+           8. SUPABASE MODAL
+        ========================================================= */
+        function loadSupabaseModal() {
+            document.getElementById('sbUrl').value = state.supabase.url || '';
+            document.getElementById('sbAnon').value = state.supabase.anonKey || '';
+            document.getElementById('sbStatus').textContent = state.supabase.url && state.supabase.anonKey
+                ? 'Status: Credenciais salvas localmente (pronto para integrar)'
+                : 'Status: Modo demonstração local';
+        }
+
+        function saveSupabaseConfig() {
+            const url = document.getElementById('sbUrl').value.trim();
+            const anonKey = document.getElementById('sbAnon').value.trim();
+            state.supabase = { url, anonKey };
+            saveState();
+            loadSupabaseModal();
+            showToast('Credenciais públicas salvas localmente!', '⚡');
+        }
+
+        function copySchemaSql() {
+            const sql = document.getElementById('schemaSqlCode').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = sql;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('supabase/schema.sql copiado!', '📋');
+        }
+
+        // Inicialização
+        checkTerms();
+        renderAll();
+    </script>
+</body>
+</html>
